@@ -18,7 +18,7 @@
                 <li><a href="#suivi">Suivi</a></li>
                 <li><a href="#contact">Contact</a></li>
             </ul>
-            <button class="btn-primary">Commander</button>
+            <button class="btn-primary" data-action="order">Commander</button>
         </div>
     </nav>
 
@@ -28,8 +28,8 @@
             <h1>Service de Livraison Rapide et Fiable</h1>
             <p>Livrez vos colis en toute confiance avec notre service express. Livraison en 24h partout en France.</p>
             <div class="hero-buttons">
-                <button class="btn-primary btn-large">Demander un devis</button>
-                <button class="btn-secondary btn-large">Suivre un colis</button>
+                <button class="btn-primary btn-large" data-action="scroll-to" data-target="#contact">Demander un devis</button>
+                <button class="btn-secondary btn-large" data-action="scroll-to" data-target="#suivi">Suivre un colis</button>
             </div>
         </div>
     </section>
@@ -78,7 +78,7 @@
                         <li>✓ Assurance incluse</li>
                         <li>✓ Signature requise</li>
                     </ul>
-                    <button class="btn-primary">Choisir</button>
+                    <button class="btn-primary" data-action="choose-plan">Choisir</button>
                 </div>
                 <div class="pricing-card featured">
                     <div class="badge">Populaire</div>
@@ -91,7 +91,7 @@
                         <li>✓ Assurance de base</li>
                         <li>✓ Point relais</li>
                     </ul>
-                    <button class="btn-primary">Choisir</button>
+                    <button class="btn-primary" data-action="choose-plan">Choisir</button>
                 </div>
                 <div class="pricing-card">
                     <h3>International</h3>
@@ -103,7 +103,7 @@
                         <li>✓ Douane incluse</li>
                         <li>✓ Assurance complète</li>
                     </ul>
-                    <button class="btn-primary">Choisir</button>
+                    <button class="btn-primary" data-action="choose-plan">Choisir</button>
                 </div>
             </div>
         </div>
@@ -114,11 +114,12 @@
         <div class="container">
             <h2>Suivez Votre Colis</h2>
             <p>Entrez votre numéro de suivi pour connaître la position de votre colis en temps réel.</p>
-            <div class="tracking-form">
-                <input type="text" placeholder="Numéro de suivi (ex: LIV123456789)" id="tracking-number">
-                <button class="btn-primary" onclick="trackPackage()">Suivre</button>
-            </div>
-            <div id="tracking-result" class="tracking-result"></div>
+            <form class="tracking-form" id="trackingForm">
+                <label class="visually-hidden" for="tracking-number">Numéro de suivi</label>
+                <input type="text" placeholder="Numéro de suivi (ex: LIV123456789)" id="tracking-number" autocomplete="off">
+                <button type="submit" class="btn-primary">Suivre</button>
+            </form>
+            <div id="tracking-result" class="tracking-result" hidden></div>
         </div>
     </section>
 
