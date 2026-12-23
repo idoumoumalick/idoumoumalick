@@ -1,129 +1,251 @@
-// Fonction de suivi de colis
-function trackPackage() {
-    const trackingNumber = document.getElementById('tracking-number').value;
-    const resultDiv = document.getElementById('tracking-result');
-    
-    if (!trackingNumber.trim()) {
-        resultDiv.style.display = 'block';
-        resultDiv.innerHTML = '<p style="color: #ff6b6b;">Veuillez entrer un numéro de suivi valide.</p>';
-        return;
-    }
-    
-    // Simulation de suivi de colis
-    const statuses = [
-        { status: 'Colis enregistré', date: '2024-01-15 08:00', location: 'Paris' },
-        { status: 'En transit', date: '2024-01-15 14:30', location: 'Lyon' },
-        { status: 'En cours de livraison', date: '2024-01-16 09:15', location: 'Marseille' },
-        { status: 'Livré', date: '2024-01-16 11:45', location: 'Marseille' }
-    ];
-    
-    let html = `
-        <div style="text-align: left;">
-            <h3 style="margin-bottom: 1rem;">Suivi du colis: ${trackingNumber}</h3>
-            <div class="tracking-steps">
-    `;
-    
-    statuses.forEach((step, index) => {
-        html += `
-            <div style="padding: 1rem; border-left: 3px solid ${index === statuses.length - 1 ? '#667eea' : '#e9ecef'}; margin-bottom: 1rem; background: rgba(255,255,255,0.1);">
-                <strong style="color: #ff6b6b;">${step.status}</strong><br>
-                <small>${step.date} - ${step.location}</small>
-            </div>
-        `;
-    });
-    
-    html += `
-            </div>
-            <p style="margin-top: 1rem; color: #4ade80; font-weight: bold;">✓ Colis livré avec succès!</p>
-        </div>
-    `;
-    
-    resultDiv.style.display = 'block';
-    resultDiv.innerHTML = html;
+'use strict';
+
+/* ============================================================
+ * Livraison Express – script principal
+ * Organisation : constantes -> helpers -> modules d'initialisation
+ * Toutes les interactions sont câblées via des data-attributs
+ * et des classes CSS (aucun style en dur dans le JS).
+ * ============================================================ */
+
+// ---------------------------------------------------------------------------
+// Constantes & données
+// ---------------------------------------------------------------------------
+
+const NAVBAR_SCROLL_THRESHOLD_PX = 50;
+const NAVBAR_OFFSET_PX = 80;
+
+/** Données simulées de suivi de colis (à remplacer par un appel API réel). */
+const TRACKING_STEPS = [
+    { status: 'Colis enregistré',      date: '2024-01-15 08:00', location: 'Paris' },
+    { status: 'En transit',            date: '2024-01-15 14:30', location: 'Lyon' },
+    { status: 'En cours de livraison', date: '2024-01-16 09:15', location: 'Marseille' },
+    { status: 'Livré',                 date: '2024-01-16 11:45', location: 'Marseille' },
+];
+
+// ---------------------------------------------------------------------------
+// Helpers DOM
+// ---------------------------------------------------------------------------
+
+const $  = (selector, scope = document) => scope.querySelector(selector);
+const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+
+/** Crée un élément avec classe(s), texte et enfants optionnels. */
+function createElement(tag, { className = '', text = '', children = [] } = {}) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text; // textContent => pas d'injection HTML
+    children.forEach((child) => el.appendChild(child));
+    return el;
 }
 
-// Gestion du formulaire de contact
-document.getElementById('contactForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    alert('Merci pour votre message! Nous vous répondrons dans les plus brefs délais.');
-    this.reset();
-});
+/** Retourne l'élément ou signale une erreur (évite les échecs silencieux). */
+function requireElement(selector) {
+    const el = $(selector);
+    if (!el) console.warn(`Élément manquant dans le DOM : ${selector}`);
+    return el;
+}
 
-// Défilement fluide pour les liens de navigation
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        
-        const targetId = this.getAttribute('href');
-        const targetElement = document.querySelector(targetId);
-        
-        if (targetElement) {
-            window.scrollTo({
-                top: targetElement.offsetTop - 80,
-                behavior: 'smooth'
-            });
-        }
+/** Anti-rebondissement pour les événements fréquents (scroll, resize…). */
+function debounce(fn, delayMs = 100) {
+    let timerId;
+    return (...args) => {
+        clearTimeout(timerId);
+        timerId = setTimeout(() => fn(...args), delayMs);
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Suivi de colis
+// ---------------------------------------------------------------------------
+
+function renderTrackingResult(container, trackingNumber) {
+    container.textContent = ''; // purge sûre au lieu d'innerHTML
+
+    const title = createElement('h3', {
+        className: 'tracking-title',
+        text: `Suivi du colis : ${trackingNumber}`,
     });
-});
 
-// Animation des cartes de service au défilement
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-};
-
-const observer = new IntersectionObserver(function(entries) {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-        }
+    const steps = TRACKING_STEPS.map((step, index) => {
+        const isLast = index === TRACKING_STEPS.length - 1;
+        const statusNode = createElement('strong', {
+            className: 'tracking-step__status',
+            text: step.status,
+        });
+        const detailsNode = createElement('small', {
+            className: 'tracking-step__details',
+            text: `${step.date} — ${step.location}`,
+        });
+        return createElement('div', {
+            className: `tracking-step${isLast ? ' tracking-step--done' : ''}`,
+            children: [statusNode, detailsNode],
+        });
     });
-}, observerOptions);
 
-// Observer les cartes de service et de tarification
-document.querySelectorAll('.service-card, .pricing-card').forEach(card => {
-    card.style.opacity = '0';
-    card.style.transform = 'translateY(30px)';
-    card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-    observer.observe(card);
-});
+    const stepsWrapper = createElement('div', {
+        className: 'tracking-steps',
+        children: steps,
+    });
 
-// Changement de style de la navbar au défilement
-window.addEventListener('scroll', function() {
-    const navbar = document.querySelector('.navbar');
-    if (window.scrollY > 50) {
-        navbar.style.background = 'rgba(102, 126, 234, 0.95)';
-        navbar.style.backdropFilter = 'blur(10px)';
-    } else {
-        navbar.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
-        navbar.style.backdropFilter = 'none';
+    const successMessage = createElement('p', {
+        className: 'tracking-success',
+        text: '✓ Colis livré avec succès !',
+    });
+
+    container.append(title, stepsWrapper, successMessage);
+}
+
+function handleTrackingSubmit(event) {
+    event.preventDefault();
+
+    const input = $('#tracking-number');
+    const resultDiv = $('#tracking-result');
+    if (!input || !resultDiv) return;
+
+    const trackingNumber = input.value.trim();
+    resultDiv.hidden = false;
+
+    if (!trackingNumber) {
+        resultDiv.textContent = '';
+        resultDiv.appendChild(
+            createElement('p', {
+                className: 'tracking-error',
+                text: 'Veuillez entrer un numéro de suivi valide.',
+            })
+        );
+        return;
     }
-});
 
-// Boutons "Choisir" dans la section tarifs
-document.querySelectorAll('.pricing-card .btn-primary').forEach(button => {
-    button.addEventListener('click', function() {
-        const planName = this.closest('.pricing-card').querySelector('h3').textContent;
-        alert(`Vous avez choisi le plan ${planName}. Nous allons vous rediriger vers la page de commande.`);
+    renderTrackingResult(resultDiv, trackingNumber);
+}
+
+function initTracking() {
+    const form = requireElement('#trackingForm');
+    form?.addEventListener('submit', handleTrackingSubmit);
+}
+
+// ---------------------------------------------------------------------------
+// Formulaire de contact
+// ---------------------------------------------------------------------------
+
+function initContactForm() {
+    const form = requireElement('#contactForm');
+    form?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        alert("Merci pour votre message ! Nous vous répondrons dans les plus brefs délais.");
+        form.reset();
     });
-});
+}
 
-// Bouton "Commander" dans la navbar
-document.querySelector('.navbar .btn-primary').addEventListener('click', function() {
-    alert('Redirection vers la page de commande...');
-});
+// ---------------------------------------------------------------------------
+// Navigation & défilement fluide
+// ---------------------------------------------------------------------------
 
-// Boutons dans la section hero
-document.querySelectorAll('.hero .btn-primary, .hero .btn-secondary').forEach(button => {
-    button.addEventListener('click', function() {
-        if (this.textContent.includes('devis')) {
-            document.querySelector('#contact').scrollIntoView({ behavior: 'smooth' });
-        } else if (this.textContent.includes('suivre')) {
-            document.querySelector('#suivi').scrollIntoView({ behavior: 'smooth' });
+function scrollToSection(sectionSelector) {
+    const target = $(sectionSelector);
+    if (!target) return;
+    window.scrollTo({
+        top: target.offsetTop - NAVBAR_OFFSET_PX,
+        behavior: 'smooth',
+    });
+}
+
+function initSmoothScrollLinks() {
+    $$('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener('click', (event) => {
+            const href = anchor.getAttribute('href');
+            if (!href || href === '#') return; // liens "utiles" factices du footer
+            event.preventDefault();
+            scrollToSection(href);
+        });
+    });
+}
+
+function initNavbarScrollStyle() {
+    const navbar = requireElement('.navbar');
+    if (!navbar) return;
+
+    const updateNavbar = () => {
+        navbar.classList.toggle('navbar--scrolled', window.scrollY > NAVBAR_SCROLL_THRESHOLD_PX);
+    };
+
+    updateNavbar();
+    window.addEventListener('scroll', debounce(updateNavbar, 50), { passive: true });
+}
+
+// ---------------------------------------------------------------------------
+// Animations d'apparition (IntersectionObserver)
+// ---------------------------------------------------------------------------
+
+function initRevealAnimations() {
+    const cards = $$('.service-card, .pricing-card');
+    if (!cards.length || !('IntersectionObserver' in window)) return;
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    );
+
+    cards.forEach((card) => {
+        card.classList.add('reveal');
+        observer.observe(card);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Boutons d'action
+// ---------------------------------------------------------------------------
+
+/**
+ * Délègue les clics sur tous les boutons marqués d'un `data-action`.
+ * Actions supportées :
+ *   - order       : bouton "Commander" de la navbar
+ *   - choose-plan : bouton "Choisir" d'une carte tarif
+ *   - scroll-to   : défilement vers la section cible (`data-target`)
+ */
+function initActionButtons() {
+    document.body.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+
+        switch (button.dataset.action) {
+            case 'order':
+                alert('Redirection vers la page de commande…');
+                break;
+
+            case 'choose-plan': {
+                const card = button.closest('.pricing-card');
+                const planName = card ? $('h3', card)?.textContent : '';
+                alert(`Vous avez choisi le plan ${planName}. Nous allons vous rediriger vers la page de commande.`);
+                break;
+            }
+
+            case 'scroll-to':
+                scrollToSection(button.dataset.target);
+                break;
         }
     });
-});
+}
 
-console.log('Site de livraison chargé avec succès! 🚚');
+// ---------------------------------------------------------------------------
+// Point d'entrée
+// ---------------------------------------------------------------------------
+
+function initApp() {
+    initTracking();
+    initContactForm();
+    initSmoothScrollLinks();
+    initNavbarScrollStyle();
+    initRevealAnimations();
+    initActionButtons();
+    console.log('Site de livraison chargé avec succès ! 🚚');
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
